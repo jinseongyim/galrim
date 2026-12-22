@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>갈림 — AI 여섯 곳은 같은 답을 할까</title>
+<meta name="description" content="GenRank.com 데이터로, 여섯 AI 서비스가 같은 질문에 서로 다른 브랜드를 말하는지, 그 차이가 진짜인지 흔들림인지 잽니다.">
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --line:#272b35; --ink:#e8eaf0; --dim:#9aa1b1;
+    --hot:#ff6b5a; --cool:#4db8a8; --warn:#e8b94d; --link:#7aa7ff;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --ink:#15171c; --dim:#5e6472;
+           --hot:#c93a28; --cool:#1f7a6b; --warn:#9a7410; --link:#2b5fd9; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:32px 20px 72px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--dim);margin:0 0 28px}
+  h2{font-size:19px;margin:38px 0 10px;letter-spacing:-.01em}
+  h2 .n{color:var(--dim);font-weight:400;margin-right:8px}
+  p{margin:0 0 12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+        padding:18px 20px;margin:0 0 16px}
+  .lede{font-size:17px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);
+        vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:13px;white-space:nowrap}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.tag{white-space:nowrap;font-size:12px}
+  /* The "how to read this" table's first column is a label, not prose:
+     let it keep its words on one line and give the explanation the rest. */
+  #read td:first-child{white-space:nowrap;color:var(--dim);width:1%;
+                       padding-right:18px}
+  .quad{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px;background:var(--line);
+        border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  .quad>div{background:var(--card);padding:12px 14px}
+  .quad .hd{color:var(--dim);font-size:13px;font-weight:600}
+  .quad .big{font-size:22px;font-variant-numeric:tabular-nums;display:block}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;
+        border:1px solid var(--line);color:var(--dim)}
+  .pill.real{color:var(--hot);border-color:var(--hot)}
+  .pill.wobble{color:var(--warn);border-color:var(--warn)}
+  .pill.none{color:var(--cool);border-color:var(--cool)}
+  .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--hot)}
+  .muted{color:var(--dim);font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){ .grid2{grid-template-columns:1fr} }
+  @media (max-width:720px){ h1{font-size:24px} .wrap{padding:24px 14px 56px} }
+  a{color:var(--link)}
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+         color:var(--dim);font-size:13px}
+  code{background:var(--line);padding:1px 5px;border-radius:4px;font-size:13px}
+  .empty{color:var(--dim);padding:28px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>갈림</h1>
+  <p class="sub">AI 여섯 곳은 같은 질문에 같은 답을 할까 &mdash; 그리고 그 차이는 진짜일까</p>
+
+  <div class="card lede">
+    <p>GenRank.com은 AI 서비스 여섯 곳에 매주 같은 질문을 던지고, 답에 나온 브랜드를 세어
+    순위를 냅니다. <b>갈림</b>은 그 순위를 다시 보여주지 않습니다. 순위를 만드는 재료 &mdash;
+    어느 AI가 무엇을 말했고 무엇을 읽었는지 &mdash; 로 세 가지를 잽니다.</p>
+    <p class="muted" style="margin:0">
+      ① 어느 분야에서 AI들이 갈리는가 &nbsp;·&nbsp;
+      ② 왜 갈리는가: 읽은 것이 달라서인가, 판단이 달라서인가 &nbsp;·&nbsp;
+      ③ 그 차이가 매주 흔들리는 폭보다 큰가</p>
+  </div>
+
+  <h2><span class="n">1</span>어느 분야에서 갈리는가</h2>
+  <p class="muted">갈림값은 한 브랜드를 가장 자주 말한 AI와 가장 드물게 말한 AI의 언급률 차이입니다.
+  카테고리 값은 언급 수로 가중한 평균입니다. 단위는 퍼센트 포인트.</p>
+  <div class="card" id="cats"><div class="empty">데이터를 불러오는 중&hellip;</div></div>
+
+  <h2><span class="n">2</span>왜 갈리는가</h2>
+  <p class="muted">같은 질문에 대해 두 AI가 <b>인용한 출처</b>와 <b>말한 브랜드</b>를 각각 겹쳐 봅니다.
+  네 칸 중 어디에 들어가는지가 원인을 가릅니다.</p>
+  <div class="card" id="quad"><div class="empty">&mdash;</div></div>
+
+  <h2><span class="n">3</span>그 차이는 진짜인가</h2>
+  <p class="muted">GenRank는 온도를 고정하지 않습니다. 같은 AI가 같은 질문에 매주 다른 답을 할 수
+  있습니다&mdash;방법론 §5.2가 이를 한계로 적어 두었습니다. 그래서 AI 사이의 차이를,
+  <b>한 AI가 주마다 스스로 흔들리는 폭</b>과 나란히 놓고 봅니다.
+  순열 검정 2,000회로 판정합니다.</p>
+  <div class="card" id="split"><div class="empty">&mdash;</div></div>
+
+  <h2><span class="n">4</span>이 수치를 읽을 때</h2>
+  <div class="card" id="read">
+    <table>
+      <tr><td>표본</td><td id="sample">&mdash;</td></tr>
+      <tr><td>측정 해상도</td><td id="floor">&mdash;</td></tr>
+      <tr><td>방법론 버전</td><td id="ver">&mdash;</td></tr>
+      <tr><td>호출 조건</td><td>AI마다 다릅니다. GenRank 방법론 §4.5.3에 따르면 Claude는 한 번의
+        호출에서 검색을 5번까지 하고, 그 한도로 답을 내지 못하면 10번으로 올려 한 번 더 묻습니다.
+        수집 경로도 공급자 API와 검색 결과 화면 두 가지입니다.</td></tr>
+      <tr><td>재지 않는 것</td><td>개별 사용자가 로그인한 채팅 창에서 보는 답이 아닙니다.
+        답변 속 등장 순서도 쓰지 않습니다&mdash;방법론 §4.5.2가 순서를 &ldquo;쉽게 흔들리는
+        신호&rdquo;로, 언급 여부를 &ldquo;안정적인 신호&rdquo;로 적었습니다.</td></tr>
+    </table>
+  </div>
+
+  <footer>
+    <p>출처: <a href="https://www.genrank.com" rel="noreferrer">GenRank.com</a>
+       &mdash; 모든 수치는 GenRank.com 공개 API v2에서 읽어 계산했습니다.
+       순위와 점수 자체는 GenRank.com에서 보실 수 있습니다.</p>
+    <p>갈림은 진단만 합니다. AI가 특정 브랜드를 말하게 만드는 방법은 다루지 않습니다.</p>
+  </footer>
+</div>
+
+<script>
+const F = (x, d = 2) => (x === null || x === undefined) ? "&mdash;" : Number(x).toFixed(d);
+// The metrics speak English so the code reads the same everywhere; the page
+// is Korean, so every verdict is translated here rather than at the source.
+const SAY = {
+  "real: the surfaces differ by more than the wobble explains":
+    "\uc9c4\uc9dc\uc785\ub2c8\ub2e4 \u2014 AI \uc0ac\uc774\uc758 \ucc28\uc774\uac00 \uc8fc\ub9c8\ub2e4 \ud754\ub4e4\ub9ac\ub294 \ud3ed\ubcf4\ub2e4 \ud06c\uace0, \uadf8\uac83\uc744 \uc6b0\uc5f0\uc73c\ub85c \ubcfc \uc218 \uc5c6\uc2b5\ub2c8\ub2e4",
+  "wobble: shuffling the surfaces reproduces this gap":
+    "\ud754\ub4e4\ub9bc\uc785\ub2c8\ub2e4 \u2014 AI \uc774\ub984\ud45c\ub97c \uc11e\uc5b4\ub3c4 \uac19\uc740 \ud06c\uae30\uc758 \ucc28\uc774\uac00 \ub098\uc635\ub2c8\ub2e4",
+  "wobble: the surfaces average out the same":
+    "\ud754\ub4e4\ub9bc\uc785\ub2c8\ub2e4 \u2014 \uc8fc\ub9c8\ub2e4 \ub2e4\ub974\uac8c \ub300\ub2f5\ud558\uc9c0\ub9cc \uae30\uac04 \ud3c9\uade0\uc740 AI \uc0ac\uc774\uc5d0 \ucc28\uc774\uac00 \uc5c6\uc2b5\ub2c8\ub2e4",
+  "no gap at all":
+    "\ucc28\uc774\uac00 \uc5c6\uc2b5\ub2c8\ub2e4 \u2014 \uc5ec\uc12f \uacf3\uc774 \uac19\uc740 \ub2f5\uc744 \ud588\uc2b5\ub2c8\ub2e4",
+  "not enough weeks":
+    "\uc8fc\uac00 \ubaa8\uc790\ub78d\ub2c8\ub2e4 \u2014 \ub450 \uc8fc \uc774\uc0c1 \uc313\uc5ec\uc57c \ud310\uc815\ud569\ub2c8\ub2e4",
+  "no shared weeks":
+    "\uac19\uc740 \uc8fc\uc5d0 \ud568\uaed8 \uce21\uc815\ub41c AI \uac00 \ubaa8\uc790\ub78d\ub2c8\ub2e4",
+  "web search is the strongest line":
+    "\uc6f9 \uac80\uc0c9 \uc5ec\ubd80\uac00 \uac00\uc7a5 \uc798 \uc124\uba85\ud558\ub294 \uc120\uc785\ub2c8\ub2e4",
+  "web search explains part of it":
+    "\uc6f9 \uac80\uc0c9 \uc5ec\ubd80\ub294 \uc77c\ubd80\ub9cc \uc124\uba85\ud569\ub2c8\ub2e4 \u2014 \ub354 \uc798 \uc124\uba85\ud558\ub294 \uc120\uc774 \uc788\uc2b5\ub2c8\ub2e4",
+  "web search is not the line":
+    "\uc6f9 \uac80\uc0c9 \uc5ec\ubd80\ub294 \uc124\uba85\ud558\uc9c0 \ubabb\ud569\ub2c8\ub2e4 \u2014 GenRank \ubc29\ubc95\ub860 \u00a74.5.3 \uc5d0 \ub530\ub974\uba74 \uc5ec\uc12f \uacf3 \ubaa8\ub450 \uc790\uccb4 \uc6f9 \uac80\uc0c9\uc744 \ucf1c\uace0 \uce21\uc815\ub429\ub2c8\ub2e4. \ube44\uad50\uad70\uc774 \uc5c6\uc5b4 \uc774 \uc120\uc73c\ub85c\ub294 \uac00\ub97c \uc218 \uc5c6\uc2b5\ub2c8\ub2e4",
+  "no split explains anything":
+    "\uc5b4\ub5a4 \ubd84\ud560\ub3c4 \uc124\uba85\ud558\uc9c0 \ubabb\ud569\ub2c8\ub2e4",
+  "unknown": "\ud310\uc815\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4",
+};
+const say = v => SAY[v] || v || "\u2014";
+const esc = s => String(s).replace(/[&<>"]/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderCats(d) {
+  const cats = d.categories || [];
+  if (!cats.length) return '<div class="empty">카테고리 데이터가 없습니다.</div>';
+  const floor = d.resolution_points || 0;
+  // The two tables must never show the same category twice: with few
+  // categories a fixed 12/6 split overlaps and reads as a contradiction
+  // ("most divided" and "most agreed" naming the same row).
+  const nTop = Math.min(12, Math.floor(cats.length / 2));
+  const nBot = Math.min(6, cats.length - nTop);
+  const top = cats.slice(0, nTop), bottom = cats.slice(cats.length - nBot).reverse();
+  const max = Math.max(...cats.map(c => c.galrim), 1);
+  const rows = list => list.map(c => {
+    const under = c.galrim < floor;
+    return `<tr>
+      <td>${esc(c.name)}</td>
+      <td class="num">${F(c.galrim)}</td>
+      <td style="width:30%"><div class="bar"><i style="width:${(c.galrim / max * 100).toFixed(1)}%"></i></div></td>
+      <td class="num muted">${c.brands}</td>
+      <td class="muted tag">${under ? "측정 한계 이하" : ""}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="grid2">
+    <div><h3 style="font-size:15px;margin:0 0 8px">가장 갈리는 분야</h3>
+      <table><tr><th>카테고리</th><th class="num">갈림값</th><th></th>
+      <th class="num">브랜드 수</th><th></th></tr>${rows(top)}</table></div>
+    <div><h3 style="font-size:15px;margin:0 0 8px">가장 합의하는 분야</h3>
+      <table><tr><th>카테고리</th><th class="num">갈림값</th><th></th>
+      <th class="num">브랜드 수</th><th></th></tr>${rows(bottom)}</table></div>
+  </div>
+  <p class="muted" style="margin-top:12px">측정한 카테고리 ${cats.length}개 ·
+  갈림값 ${floor ? `${F(floor)} 퍼센트 포인트 미만은 표본으로 구분할 수 없어 "측정 한계 이하"로 둡니다` : ""}</p>`;
+}
+
+function renderQuad(d) {
+  const q = d.why; if (!q) return '<div class="empty">질문 단위 수집이 아직 돌지 않았습니다.</div>';
+  const c = q.counts || {}, tot = Object.values(c).reduce((a, b) => a + b, 0) || 1;
+  const cell = (k) => `<div><span class="big">${c[k] || 0}</span>
+    <span class="muted">${((c[k] || 0) / tot * 100).toFixed(0)}%</span></div>`;
+  return `<div class="quad">
+    <div class="hd"></div><div class="hd">답이 같다</div><div class="hd">답이 다르다</div>
+    <div class="hd">출처가 같다</div>${cell("agree")}${cell("same sources, different answers")}
+    <div class="hd">출처가 다르다</div>${cell("different sources, same answer")}${cell("different sources, different answers")}
+  </div>
+  <p class="muted" style="margin-top:12px">
+    <b>출처는 같은데 답이 다르면</b> 같은 자료를 읽고 다르게 판단한 것입니다 &mdash; AI 자체의 차이.
+    <b>출처부터 다르면</b> 애초에 다른 것을 읽은 것입니다 &mdash; 검색의 차이.<br>
+    비교한 쌍 ${tot}개 · 평균 출처 겹침 ${F(q.mean_source_overlap, 3)} ·
+    평균 답 겹침 ${F(q.mean_answer_overlap, 3)}
+    ${q.n_failed ? ` · 호출이 실패한 응답 ${q.n_failed}건은 "아무것도 말하지 않았다"로 세지 않고 제외했습니다` : ""}</p>`;
+}
+
+function renderSplit(d) {
+  const s = d.split; if (!s) return '<div class="empty">&mdash;</div>';
+  const w = s.web_search || {}, b = s.best || {};
+  const t = d.test || null;
+  let head = '<p class="muted">질문 단위 수집이 아직 돌지 않아, 이 판정은 비어 있습니다.</p>';
+  if (t) {
+    const cls = t.verdict && t.verdict.startsWith("real") ? "real"
+      : (t.verdict || "").startsWith("wobble") ? "wobble" : "none";
+    head = `<p><span class="pill ${cls}">${esc(say(t.verdict))}</span></p>
+      <table>
+        <tr><td>AI 사이의 평균 차이</td><td class="num">${F(t.signal)} %p</td></tr>
+        <tr><td>한 AI가 주마다 흔들리는 폭</td><td class="num">${F(t.wobble)} %p</td></tr>
+        <tr><td>순열 검정 p값</td><td class="num">${F(t.p_value, 4)}</td></tr>
+        <tr><td>주 / AI 수</td><td class="num">${t.weeks} / ${t.surfaces}</td></tr>
+        ${t.n_tested ? `<tr><td>검정한 질문</td><td class="num">${t.n_tested}개 중
+          ${t.n_real}개가 진짜로 판정</td></tr>` : ""}
+        ${t.question ? `<tr><td>이 판정의 질문 / 브랜드</td>
+          <td>${esc(t.question)} / ${esc(t.brand || "")}</td></tr>` : ""}
+      </table>`;
+  }
+  return `${head}
+    <h3 style="font-size:15px;margin:18px 0 8px">AI들은 무엇을 따라 갈리는가</h3>
+    <p class="muted">AI를 둘로 가르는 모든 방법(${b.n_splits || 0}가지)을 전부 재서, 차이를 가장
+    잘 설명하는 선을 찾습니다. 어느 선이 최선인지가 곧 답입니다.</p>
+    <table>
+      <tr><th>분할</th><th class="num">안쪽 거리</th><th class="num">사이 거리</th><th class="num">설명력</th></tr>
+      <tr><td>웹 검색 사용 여부${w.gap === null || w.gap === undefined
+            ? '<br><span class="muted">여섯 곳 모두 켜져 있어 가를 수 없습니다</span>' : ''}</td>
+          <td class="num">${F(w.within)}</td>
+          <td class="num">${F(w.across)}</td><td class="num">${F(w.gap)}</td></tr>
+      <tr><td><b>가장 잘 설명하는 선</b><br><span class="muted">${esc((b.camp_a || []).join(", "))}
+          &nbsp;|&nbsp; ${esc((b.camp_b || []).join(", "))}</span></td>
+          <td class="num">${F(b.within)}</td><td class="num">${F(b.across)}</td>
+          <td class="num"><b>${F(b.gap)}</b></td></tr>
+    </table>
+    <p class="muted" style="margin-top:10px">판정: ${esc(say(s.verdict))}.<br>
+    설명력이 0보다 작으면 그 선을 가로지르는 다른 선이 있다는 뜻입니다.</p>`;
+}
+
+fetch("data.json").then(r => r.json()).then(d => {
+  document.getElementById("cats").innerHTML = renderCats(d);
+  document.getElementById("quad").innerHTML = renderQuad(d);
+  document.getElementById("split").innerHTML = renderSplit(d);
+  const ed = d.edition || {};
+  document.getElementById("sample").textContent = d.sample_note ||
+    `한 카테고리에서 순위에 세는 질문은 8개까지, 창은 4주 — AI 하나당 최대 32회 시행`;
+  document.getElementById("floor").textContent = d.resolution_points
+    ? `${F(d.resolution_points)} 퍼센트 포인트 (1 / 최대 시행 수)` : "—";
+  document.getElementById("ver").textContent =
+    [ed.methodology_version, ed.week].filter(Boolean).join(" · ") || "—";
+}).catch(e => {
+  document.getElementById("cats").innerHTML =
+    '<div class="empty">data.json을 읽지 못했습니다. <code>python -I report.py</code>를 먼저 돌려 주세요.</div>';
+});
+</script>
+</body>
+</html>
