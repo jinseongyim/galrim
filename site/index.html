@@ -75,6 +75,16 @@
       ③ 그 차이가 매주 흔들리는 폭보다 큰가</p>
   </div>
 
+  <h2><span class="n">0</span>물어보려는 게 갈리는 분야인가</h2>
+  <p class="muted">AI에 무언가를 물어보기 전에, 그 분야가 <b>여섯 곳이 갈리는 분야</b>인지 먼저 봅니다.
+  갈리지 않는 분야라면 한 곳만 물어도 됩니다. 갈리는 분야라면 한 곳의 답은 그 한 곳의 답일 뿐입니다.</p>
+  <div class="card">
+    <input id="q" type="text" autocomplete="off" placeholder="\uc0dd\uc218 \u00b7 \uce58\uacfc \u00b7 \ub178\ud2b8\ubd81 \u00b7 \uc5ec\ud589\uc9c0 \u00b7 \uc601\uc5b4\ud559\uc6d0 \u2026"
+      style="width:100%;box-sizing:border-box;padding:11px 13px;font:inherit;font-size:15px;
+      border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;outline:none">
+    <div id="ans" style="margin-top:14px"></div>
+  </div>
+
   <h2><span class="n">1</span>어느 분야에서 갈리는가</h2>
   <p class="muted">갈림값은 한 브랜드를 가장 자주 말한 AI와 가장 드물게 말한 AI의 언급률 차이입니다.
   카테고리 값은 언급 수로 가중한 평균입니다. 단위는 퍼센트 포인트.</p>
@@ -145,6 +155,65 @@ const SAY = {
 const say = v => SAY[v] || v || "\u2014";
 const esc = s => String(s).replace(/[&<>"]/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+var ASK = null;
+function setupAsk(d) {
+  var cats = (d.categories || []).slice();
+  if (!cats.length) return;
+  var g = cats.map(function (c) { return c.galrim; }).sort(function (a, b) { return a - b; });
+  var q = function (p) { return g[Math.floor(g.length * p)]; };
+  ASK = { cats: cats, p25: q(0.25), p75: q(0.75), p90: q(0.90), floor: d.resolution_points || 0 };
+  var box = document.getElementById("q");
+  if (!box) return;
+  box.addEventListener("input", function () { renderAsk(box.value); });
+  renderAsk("");
+}
+
+function verdictFor(v) {
+  if (v < ASK.floor) return ["\uc5ec\uc12f \uacf3\uc774 \uac19\uc740 \ub2f5\uc744 \ud569\ub2c8\ub2e4", "\ucc28\uc774\uac00 \uce21\uc815 \ud55c\uacc4 \uc544\ub798\ub77c \uad6c\ubd84\ud560 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \uc544\ubb34 \uacf3\uc774\ub098 \ud55c \uacf3\ub9cc \ubb3c\uc73c\uc138\uc694."];
+  if (v < ASK.p25) return ["\uac70\uc758 \uac08\ub9ac\uc9c0 \uc54a\uc2b5\ub2c8\ub2e4", "558\uac1c \ubd84\uc57c \uc911 \ud558\uc704 25% \uc785\ub2c8\ub2e4. \ud55c \uacf3\uc758 \ub2f5\uc73c\ub85c \ucda9\ubd84\ud569\ub2c8\ub2e4."];
+  if (v < ASK.p75) return ["\ubcf4\ud1b5\ub9cc\ud07c \uac08\ub9bd\ub2c8\ub2e4", "\uac00\uc6b4\ub370\ud1a0\ub9c9 \ubd84\uc57c\uc785\ub2c8\ub2e4. \uc911\uc694\ud55c \uacb0\uc815\uc774\ub77c\uba74 \ub450 \uacf3\uc740 \ubb3c\uc5b4\ubcf4\uc138\uc694."];
+  if (v < ASK.p90) return ["\ub9ce\uc774 \uac08\ub9bd\ub2c8\ub2e4", "\uc0c1\uc704 25% \uc785\ub2c8\ub2e4. \uc138 \uacf3\uc740 \ubb3c\uc5b4\ubcf4\uace0, \uacb9\uce58\ub294 \uac83\ub9cc \ubbff\uc73c\uc138\uc694."];
+  return ["\ud06c\uac8c \uac08\ub9bd\ub2c8\ub2e4", "\uc0c1\uc704 10% \uc785\ub2c8\ub2e4. \ud55c \uacf3\uc758 \ub2f5\uc740 \uadf8 \ud55c \uacf3\uc758 \ub2f5\uc77c \ubfd0\uc785\ub2c8\ub2e4. \uc9c1\uc811 \ud655\uc778\ud558\uc138\uc694."];
+}
+
+function renderAsk(term) {
+  var el = document.getElementById("ans");
+  if (!el || !ASK) return;
+  term = (term || "").trim().toLowerCase();
+  if (!term) {
+    el.innerHTML = '<p class="muted" style="margin:0">' +
+      '\uce21\uc815\ud55c \ubd84\uc57c\ub294 ' + ASK.cats.length + '\uac1c\uc785\ub2c8\ub2e4. ' +
+      '\uac08\ub9bc\uac12\uc758 \uc911\uac04\uac12\uc740 ' + F(ASK.p75 && ASK.cats[Math.floor(ASK.cats.length/2)].galrim) +
+      ' \ud37c\uc13c\ud2b8 \ud3ec\uc778\ud2b8\uc785\ub2c8\ub2e4.</p>';
+    return;
+  }
+  var hits = ASK.cats.filter(function (c) { return c.name.toLowerCase().indexOf(term) >= 0; }).slice(0, 4);
+  if (!hits.length) {
+    el.innerHTML = '<p class="muted" style="margin:0">' +
+      '\uadf8 \ub9d0\uc774 \ub4e4\uc5b4\uac04 \ubd84\uc57c\uac00 \uc5c6\uc2b5\ub2c8\ub2e4. ' +
+      '\ub354 \ub113\uc740 \ub9d0\ub85c \ubc14\uafd4 \ubcf4\uc138\uc694 \u2014 ' +
+      '\u300c\uc0dd\uc218\u300d\u300c\uce58\uacfc\u300d\u300c\uc5ec\ud589\u300d\ucc98\ub7fc\uc694.</p>';
+    return;
+  }
+  el.innerHTML = hits.map(function (c) {
+    var vd = verdictFor(c.galrim);
+    var tops = (c.top || []).slice(0, 3).map(function (b) {
+      return '<tr><td>' + esc(b.name) + '</td><td class="num">' + F(b.spread) + '</td>' +
+        '<td class="muted">\ub9d0\ud55c \uacf3 ' + esc(b.loudest) +
+        ' \u00b7 \uc548 \ub9d0\ud55c \uacf3 ' + esc(b.quietest) + '</td></tr>';
+    }).join("");
+    return '<div style="padding:12px 0;border-top:1px solid var(--line)">' +
+      '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+      '<b style="font-size:16px">' + esc(c.name) + '</b>' +
+      '<span class="num" style="font-size:16px">' + F(c.galrim) + '</span>' +
+      '<span class="tag">' + vd[0] + '</span></div>' +
+      '<p class="muted" style="margin:6px 0 10px">' + vd[1] + '</p>' +
+      (tops ? '<table><tr><th>\uc774 \ubd84\uc57c\uc5d0\uc11c \uac00\uc7a5 \uac08\ub9ac\ub294 \uc774\ub984</th>' +
+        '<th class="num">\ucc28\uc774</th><th>\uc5b4\ub290 AI\uac00 \uac08\ub9ac\ub098</th></tr>' + tops + '</table>' : '') +
+      '</div>';
+  }).join("");
+}
 
 function renderCats(d) {
   const cats = d.categories || [];
@@ -237,6 +306,7 @@ function renderSplit(d) {
 }
 
 fetch("data.json").then(r => r.json()).then(d => {
+  setupAsk(d);
   document.getElementById("cats").innerHTML = renderCats(d);
   document.getElementById("quad").innerHTML = renderQuad(d);
   document.getElementById("split").innerHTML = renderSplit(d);
