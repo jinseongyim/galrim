@@ -1,5 +1,7 @@
 # 갈림 — AI 여섯 곳은 같은 답을 할까
 
+**→ [jinseongyim.github.io/galrim](https://jinseongyim.github.io/galrim/)**
+
 GenRank.com 공개 API로, **AI 서비스 여섯 곳이 같은 질문에 서로 다른 브랜드를 말하는지**,
 그렇다면 **왜 그런지**, 그리고 **그 차이가 매주 흔들리는 폭보다 큰지**를 잽니다.
 
