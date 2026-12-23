@@ -1,7 +1,5 @@
 cache/
-data/
-site/data.json
-*.tmp
+data/ko/latest.json
 __pycache__/
 *.pyc
 .env
